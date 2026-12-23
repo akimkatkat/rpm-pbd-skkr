@@ -1670,7 +1670,7 @@
               <input type="file" id="jadual-img-input" accept="image/*" onchange="handleScheduleImageUpload(event)" class="hidden" />
             </label>
             <button type="button" id="btn-scan-jadual-ai" onclick="scanScheduleWithGeminiAI()" class="btn-accent px-4 py-2 rounded-xl text-xs font-extrabold">
-              <i class="fa-solid fa-sparkles mr-1.5"></i> Imbas &amp; Bina Format Baharu
+              <i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i> Imbas &amp; Bina Format Baharu
             </button>
             <button type="button" onclick="addManualScheduleRow()" class="px-3.5 py-2 rounded-xl app-card-2 text-xs font-bold hover:border-emerald-400 transition">
               <i class="fa-solid fa-plus mr-1"></i> Tambah Baris Masa
@@ -1747,7 +1747,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <button type="button" onclick="manualSyncSheets()" class="btn-accent px-3.5 py-2.5 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Simpan ke Sheets</button>
             <button type="button" onclick="pullFromSheets(false)" class="px-3.5 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 text-xs font-extrabold transition"><i class="fa-solid fa-cloud-arrow-down mr-1.5"></i> Tarik dari Sheets</button>
-            <button type="button" onclick="testSoundAndConfetti()" class="px-3.5 py-2.5 rounded-xl bg-violet-500/15 text-violet-400 border border-violet-500/30 hover:bg-violet-500/25 text-xs font-extrabold transition"><i class="fa-solid fa-sparkles mr-1.5"></i> Uji Bunyi</button>
+            <button type="button" onclick="testSoundAndConfetti()" class="px-3.5 py-2 rounded-xl bg-violet-500/15 text-violet-400 border border-violet-500/30 hover:bg-violet-500/25 text-xs font-extrabold transition"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i> Uji Bunyi</button>
           </div>
           <div class="app-card-2 rounded-2xl p-2.5 flex flex-wrap items-center justify-between gap-2">
             <span class="text-[11px] font-bold text-muted pl-1"><i class="fa-solid fa-music text-violet-400 mr-1.5"></i>Profil Bunyi:</span>
@@ -2112,7 +2112,17 @@
       }[m]));
     }
     function escapeJs(str) {
-      return String(str == null ? '' : str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      return String(str == null ? '' : str)
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/\r?\n/g, '\\n')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+    function sameClass(a, b) {
+      return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
     }
     function normalizeYearValue(val, className) {
       const raw = String(val === null || val === undefined ? '' : val).trim();
@@ -2247,7 +2257,8 @@
 
       const defaultHeroTitle = 'Rekod Perkembangan Murid dan Pentaksiran Bilik Darjah';
       const p = (state && state.profile) ? state.profile : {};
-      document.title = defaultHeroTitle + (p.sekolah ? ` · ${p.sekolah}` : '');
+      const appTitle = (p.tajuk && p.tajuk.trim()) ? p.tajuk.trim() : defaultHeroTitle;
+      document.title = appTitle + (p.sekolah ? ` · ${p.sekolah}` : '');
 
       const sbTitle = document.getElementById('sidebar-app-title');
       const mobTitle = document.getElementById('mobile-app-title');
@@ -2255,7 +2266,7 @@
       const heroGuru = document.getElementById('dash-hero-guru');
       if (sbTitle) sbTitle.textContent = 'RPM & PBD';
       if (mobTitle) mobTitle.textContent = 'RPM & PBD';
-      if (heroTitle) heroTitle.textContent = defaultHeroTitle;
+      if (heroTitle) heroTitle.textContent = appTitle;
       if (heroGuru) heroGuru.innerHTML = `<i class="fa-solid fa-chalkboard-user text-amber-300"></i><span>${escapeHtml(p.guru || '')}</span>`;
     }
 
@@ -3210,8 +3221,8 @@
 
       // Kad Sambung Pentaksiran
       const ls = state.lastSession || { className: dashClasses[0] || state.classes[0], subject: state.subjects[0], mod: 'SP', topicId: '' };
-      const lsStuds = allActiveStudents.filter(s => s.className === ls.className);
-      const lsDone = new Set(state.records.filter(r => r.className === ls.className && r.subject === ls.subject && (ls.mod === 'KESELURUHAN' ? r.mod === 'KESELURUHAN' : r.topicId === ls.topicId)).map(r => r.studentId)).size;
+      const lsStuds = allActiveStudents.filter(s => sameClass(s.className, ls.className));
+      const lsDone = new Set(state.records.filter(r => sameClass(r.className, ls.className) && r.subject === ls.subject && (ls.mod === 'KESELURUHAN' ? r.mod === 'KESELURUHAN' : r.topicId === ls.topicId)).map(r => r.studentId)).size;
       const lsPct = lsStuds.length ? Math.round((lsDone / lsStuds.length) * 100) : 0;
       const spObj = state.topics.find(t => t.id === ls.topicId);
 
@@ -3228,8 +3239,8 @@
 
       // Status Rekod Kelas
       document.getElementById('dash-class-progress').innerHTML = dashClasses.map(cls => {
-        const studs = activeStudents.filter(s => s.className === cls);
-        const done = new Set(dashRecords.filter(r => r.className === cls).map(r => r.studentId)).size;
+        const studs = activeStudents.filter(s => sameClass(s.className, cls));
+        const done = new Set(dashRecords.filter(r => sameClass(r.className, cls)).map(r => r.studentId)).size;
         const pct = studs.length ? Math.round((done / studs.length) * 100) : 0;
         const barGrad = pct === 100 ? 'from-emerald-500 to-teal-400' : pct >= 50 ? 'from-blue-500 to-cyan-400' : pct > 0 ? 'from-amber-500 to-orange-400' : 'from-slate-500 to-slate-400';
         const pctColor = pct === 100 ? 'text-emerald-400' : pct >= 50 ? 'text-sky-400' : pct > 0 ? 'text-amber-400' : 'text-muted';
@@ -3559,8 +3570,11 @@
         const btns = tpRange.map(tp => {
           const btnText = isKp ? `TP${tp} ${kpLabels[tp]}` : `${tp}`;
           const btnWidth = isKp ? 'px-3 h-9' : 'w-9 h-9';
-          return `<button type="button" id="rekod-btn-${s.id}-${tp}" onclick="selectRekodTp('${escapeJs(s.id)}', ${tp})" class="${btnWidth} rounded-xl text-xs font-bold ${curTp === tp ? `tp-${tp} border-transparent font-extrabold shadow` : 'tp-btn'}">${btnText}</button>`;
+          return `<button type="button" id="rekod-btn-${escapeHtml(s.id)}-${tp}" onclick="selectRekodTp('${escapeJs(s.id)}', ${tp})" class="${btnWidth} rounded-xl text-xs font-bold ${curTp === tp ? `tp-${tp} border-transparent font-extrabold shadow` : 'tp-btn'}">${btnText}</button>`;
         }).join('');
+        const outOfRangeWarn = (isKp && curTp > maxTp)
+          ? `<span class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-400 text-[10.5px] font-bold self-center">Rekod asal: TP${curTp} (KSSR)</span>`
+          : '';
 
         return `
           <tr class="hover:bg-slate-500/5 transition">
@@ -3568,7 +3582,7 @@
               <div class="font-bold">${escapeHtml(s.name)}</div>
               <div class="text-[11px] text-muted">${escapeHtml(s.id)}</div>
             </td>
-            <td class="py-3 px-2"><div class="flex flex-wrap gap-1.5">${btns}</div></td>
+            <td class="py-3 px-2"><div class="flex flex-wrap gap-1.5">${btns}${outOfRangeWarn}</div></td>
             <td class="py-3 px-2"><input type="text" value="${escapeHtml(curNote)}" oninput="setRekodNote('${escapeJs(s.id)}', this.value)" placeholder="Catatan ringkas..." class="app-input w-full rounded-xl px-3 py-1.5 text-xs" /></td>
           </tr>`;
       }).join('');
@@ -3636,18 +3650,20 @@
         return;
       }
 
+      const maxTp = getActiveMaxTp();
       let count = 0;
       Object.keys(pendingRekodMap).forEach(studentId => {
         const entry = pendingRekodMap[studentId];
         if (!entry.tp) return;
+        if (state.kurikulumMode === 'KP2027' && entry.tp > maxTp) return;
         const stObj = state.students.find(s => s.id === studentId);
         const recCls = stObj ? stObj.className : cls;
         const idx = state.records.findIndex(r =>
-          r.studentId === studentId && String(r.className || '').toLowerCase() === String(recCls).toLowerCase() && r.subject === subj &&
+          r.studentId === studentId && sameClass(r.className, recCls) && r.subject === subj &&
           (mod === 'KESELURUHAN' ? r.mod === 'KESELURUHAN' : r.topicId === topicId)
         );
         const rec = {
-          id: idx >= 0 ? state.records[idx].id : 'R' + Date.now().toString().slice(-6) + Math.floor(Math.random() * 90 + 10),
+          id: idx >= 0 ? state.records[idx].id : 'R' + Date.now().toString().slice(-6) + String(count).padStart(2, '0') + Math.floor(Math.random() * 90 + 10),
           studentId, className: recCls, subject: subj, mod, topicId,
           kurikulum: state.kurikulumMode || 'KSSR',
           tp: entry.tp, note: entry.note || '', date, updatedAt: new Date().toISOString()
@@ -3679,7 +3695,7 @@
       const d1 = document.getElementById('an-start').value;
       const d2 = document.getElementById('an-end').value;
       return state.records.filter(r =>
-        (k === 'ALL' || r.className === k) &&
+        (k === 'ALL' || sameClass(r.className, k)) &&
         (s === 'ALL' || r.subject === s) &&
         (!d1 || r.date >= d1) &&
         (!d2 || r.date <= d2)
@@ -3700,10 +3716,10 @@
       const k = document.getElementById('an-kelas').value;
       const s = document.getElementById('an-subjek').value;
       const recs = getFilteredAnalisis();
-      const studs = state.students.filter(st => st.status === 'Aktif' && (k === 'ALL' || st.className === k));
+      const studs = state.students.filter(st => st.status === 'Aktif' && (k === 'ALL' || sameClass(st.className, k)));
       const assessed = new Set(recs.map(r => r.studentId));
       const doneCnt = studs.filter(st => assessed.has(st.id)).length;
-      const evidCnt = state.evidences.filter(e => (k === 'ALL' || e.className === k) && (s === 'ALL' || e.subject === s)).length;
+      const evidCnt = state.evidences.filter(e => (k === 'ALL' || sameClass(e.className, k)) && (s === 'ALL' || e.subject === s)).length;
 
       document.getElementById('an-kpi-murid').textContent = studs.length;
       document.getElementById('an-kpi-ditaksir').textContent = recs.length;
@@ -3736,8 +3752,8 @@
 
       const showClasses = k === 'ALL' ? state.classes : [k];
       document.getElementById('an-class-status').innerHTML = showClasses.map(cls => {
-        const cs = state.students.filter(st => st.className === cls && st.status === 'Aktif');
-        const dn = new Set(recs.filter(r => r.className === cls).map(r => r.studentId)).size;
+        const cs = state.students.filter(st => sameClass(st.className, cls) && st.status === 'Aktif');
+        const dn = new Set(recs.filter(r => sameClass(r.className, cls)).map(r => r.studentId)).size;
         const pct = cs.length ? Math.round((dn / cs.length) * 100) : 0;
         return `
           <div>
@@ -3861,7 +3877,7 @@
       const s = document.getElementById('int-subjek').value;
       const sf = document.getElementById('int-status').value;
 
-      const lowRecs = state.records.filter(r => r.tp <= 2 && (k === 'ALL' || r.className === k) && (s === 'ALL' || r.subject === s));
+      const lowRecs = state.records.filter(r => r.tp <= 2 && (k === 'ALL' || sameClass(r.className, k)) && (s === 'ALL' || r.subject === s));
       const rows = lowRecs.map(r => {
         const st = state.students.find(x => x.id === r.studentId);
         const tp = state.topics.find(x => x.id === r.topicId);
@@ -3982,7 +3998,7 @@
       const s = document.getElementById('ev-subjek').value;
       const q = (document.getElementById('ev-search').value || '').toLowerCase();
       const list = state.evidences.filter(e =>
-        (k === 'ALL' || e.className === k) &&
+        (k === 'ALL' || sameClass(e.className, k)) &&
         (s === 'ALL' || e.subject === s) &&
         (!q || e.title.toLowerCase().includes(q) || (e.note || '').toLowerCase().includes(q))
       );
@@ -4072,13 +4088,13 @@
       const subj = document.getElementById('lap-subjek').value;
       const flt = document.getElementById('lap-filter').value;
       const spList = state.topics.filter(t => topicMatchesClass(t, cls) && t.subject === subj);
-      const studs = state.students.filter(s => s.className === cls && s.status === 'Aktif');
+      const studs = state.students.filter(s => sameClass(s.className, cls) && s.status === 'Aktif');
       const rows = studs.map(st => {
         const vals = spList.map(sp => {
-          const r = state.records.find(x => x.studentId === st.id && x.className === cls && x.subject === subj && x.topicId === sp.id);
+          const r = state.records.find(x => x.studentId === st.id && sameClass(x.className, cls) && x.subject === subj && x.topicId === sp.id);
           return r ? r.tp : null;
         });
-        const ov = state.records.find(x => x.studentId === st.id && x.className === cls && x.subject === subj && x.mod === 'KESELURUHAN');
+        const ov = state.records.find(x => x.studentId === st.id && sameClass(x.className, cls) && x.subject === subj && x.mod === 'KESELURUHAN');
         const valid = vals.filter(Boolean);
         const overall = ov ? ov.tp : (valid.length ? Math.round(valid.reduce((a, b) => a + b, 0) / valid.length) : null);
         return { student: st, vals, overall };
@@ -4142,11 +4158,12 @@
     // 11. PUSAT TEMPLATE (IKUT TAHUN, TAJUK/BIDANG & PUKAL)
     // ---------------------------------------------------------
     function renderTemplateCenter() {
-      if (!YEAR_OPTIONS.includes(selectedTemplateYear)) selectedTemplateYear = '1';
+     const yearOpts = getYearOptions();
+      if (!yearOpts.includes(selectedTemplateYear)) selectedTemplateYear = yearOpts[0] || '1';
       const q = (document.getElementById('tpl-search')?.value || '').toLowerCase().trim();
       document.getElementById('tpl-active-class-label').textContent = formatYearLabel(selectedTemplateYear);
 
-      document.getElementById('tpl-class-pills').innerHTML = YEAR_OPTIONS.map(yr => {
+      document.getElementById('tpl-class-pills').innerHTML = yearOpts.map(yr => {
         const cnt = state.topics.filter(t => topicMatchesYear(t, yr)).length;
         const active = yr === selectedTemplateYear;
         return `<button type="button" onclick="selectedTemplateYear='${escapeJs(yr)}'; SoundFX.playClick(); renderTemplateCenter();" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${active ? 'btn-accent shadow-lg' : 'app-card-2 hover:border-sky-400'}">${escapeHtml(formatYearLabel(yr))} <span class="opacity-70 text-[10px]">(${cnt})</span></button>`;
@@ -4318,7 +4335,7 @@
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-[11px] font-bold text-muted mb-1">Tahun Lalai</label>
-                <select id="bt-tahun" class="app-input w-full rounded-xl px-3 py-2 text-xs font-semibold">${YEAR_OPTIONS.map(y => `<option value="${escapeHtml(y)}" ${y === yr ? 'selected' : ''}>${escapeHtml(formatYearLabel(y))}</option>`).join('')}</select>
+                <select id="bt-tahun" class="app-input w-full rounded-xl px-3 py-2 text-xs font-semibold">${getYearOptions().map(y => `<option value="${escapeHtml(y)}" ${y === yr ? 'selected' : ''}>${escapeHtml(formatYearLabel(y))}</option>`).join('')}</select>
               </div>
               <div>
                 <label class="block text-[11px] font-bold text-muted mb-1">Kelas Sasaran</label>
@@ -4543,13 +4560,14 @@
     }
 
     function openAddTopicModal(yearOrCls, subj) {
-      const isYearVal = YEAR_OPTIONS.includes(String(yearOrCls || '').toUpperCase());
-      const yr = isYearVal ? String(yearOrCls).toUpperCase() : (getClassYear(yearOrCls) || selectedTemplateYear || '1');
+      const yearOpts = getYearOptions();
+      const isYearVal = yearOpts.includes(String(yearOrCls || '').toUpperCase());
+      const yr = isYearVal ? String(yearOrCls).toUpperCase() : (getClassYear(yearOrCls) || selectedTemplateYear || yearOpts[0] || '1');
       const defaultCls = (!isYearVal && yearOrCls && state.classes.includes(yearOrCls)) ? yearOrCls : 'Semua Kelas';
       openModal('Tambah SK & SP', `
         <div class="space-y-3">
           <div class="grid grid-cols-2 gap-2.5">
-            <div><label class="block text-[11px] font-bold text-muted mb-1">Tahun</label><select id="mt-tahun" class="app-input w-full rounded-xl px-3 py-2 text-xs font-semibold">${YEAR_OPTIONS.map(y => `<option value="${escapeHtml(y)}" ${y === yr ? 'selected' : ''}>${escapeHtml(formatYearLabel(y))}</option>`).join('')}</select></div>
+            <div><label class="block text-[11px] font-bold text-muted mb-1">Tahun</label><select id="mt-tahun" class="app-input w-full rounded-xl px-3 py-2 text-xs font-semibold">${yearOpts.map(y => `<option value="${escapeHtml(y)}" ${y === yr ? 'selected' : ''}>${escapeHtml(formatYearLabel(y))}</option>`).join('')}</select></div>
             <div><label class="block text-[11px] font-bold text-muted mb-1">Kelas</label><select id="mt-cls" class="app-input w-full rounded-xl px-3 py-2 text-xs font-semibold"><option value="Semua Kelas" ${defaultCls === 'Semua Kelas' ? 'selected' : ''}>Semua Kelas (Ikut Tahun)</option>${state.classes.map(c => `<option value="${escapeHtml(c)}" ${c === defaultCls ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select></div>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
@@ -4603,7 +4621,7 @@
       openModal('Sunting SK & SP', `
         <div class="space-y-3">
           <div class="grid grid-cols-2 gap-2.5">
-            <div><label class="block text-[11px] font-bold text-muted mb-1">Tahun</label><select id="et-tahun" class="app-input w-full rounded-xl px-3 py-2 text-xs font-semibold">${YEAR_OPTIONS.map(y => `<option value="${escapeHtml(y)}" ${y === curYr ? 'selected' : ''}>${escapeHtml(formatYearLabel(y))}</option>`).join('')}</select></div>
+            <div><label class="block text-[11px] font-bold text-muted mb-1">Tahun</label><select id="et-tahun" class="app-input w-full rounded-xl px-3 py-2 text-xs font-semibold">${getYearOptions().map(y => `<option value="${escapeHtml(y)}" ${y === curYr ? 'selected' : ''}>${escapeHtml(formatYearLabel(y))}</option>`).join('')}</select></div>
             <div><label class="block text-[11px] font-bold text-muted mb-1">Kelas</label><select id="et-cls" class="app-input w-full rounded-xl px-3 py-2 text-xs font-semibold"><option value="Semua Kelas" ${/^semua(\s+kelas)?$/i.test(curCls) ? 'selected' : ''}>Semua Kelas (Ikut Tahun)</option>${state.classes.map(c => `<option value="${escapeHtml(c)}" ${c === curCls ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select></div>
           </div>
           <div><label class="block text-[11px] font-bold text-muted mb-1">Tajuk / Bidang / Kemahiran</label><input id="et-tajuk" value="${escapeHtml(t.tajuk || '')}" placeholder="cth: Nombor dan Operasi" class="app-input w-full rounded-xl px-3 py-2 text-xs font-semibold" /></div>
@@ -4643,7 +4661,7 @@
       openModal('Salin SK/SP ke Tahun Lain', `
         <div class="space-y-3">
           <p class="text-xs text-muted">Pilih Tahun sasaran untuk menyalin <b>SP ${escapeHtml(t.kodSp)} (${escapeHtml(t.subject)})</b>:</p>
-          <select id="ct-target" class="app-input w-full rounded-xl px-3 py-2 text-xs font-semibold">${YEAR_OPTIONS.filter(y => y !== curYr).map(y => `<option value="${escapeHtml(y)}">${escapeHtml(formatYearLabel(y))}</option>`).join('')}</select>
+          <select id="ct-target" class="app-input w-full rounded-xl px-3 py-2 text-xs font-semibold">${getYearOptions().filter(y => y !== curYr).map(y => `<option value="${escapeHtml(y)}">${escapeHtml(formatYearLabel(y))}</option>`).join('')}</select>
           <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl app-card-2 text-xs font-bold">Batal</button><button type="button" onclick="confirmCopyTopic('${escapeJs(t.id)}')" class="btn-accent px-4 py-2 rounded-xl text-xs font-extrabold">Salin</button></div>
         </div>
       `);
@@ -4820,9 +4838,9 @@
     function saveNewYear() {
       const raw = document.getElementById('m-yr-name').value.trim().toUpperCase();
       if (!raw) { showToast('Sila masukkan nama tahun.', 'error'); return; }
-      const yr = normalizeYearValue(raw, '');
+      const yr = raw.replace(/^TAHUN\s+/i, '').trim();
       if (!Array.isArray(state.years) || !state.years.length) state.years = [...YEAR_OPTIONS];
-      if (state.years.includes(yr)) { showToast('Tahun tersebut sudah wujud.', 'error'); return; }
+      if (state.years.some(y => String(y || '').toUpperCase() === yr)) { showToast('Tahun tersebut sudah wujud.', 'error'); return; }
       state.years.push(yr);
       closeModal();
       populateDropdowns();
@@ -5417,7 +5435,7 @@ Pastikan:
         showToast('Imbasan AI gagal: ' + err.message, 'error');
         SoundFX.playError();
       } finally {
-        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-sparkles mr-1.5"></i> Imbas &amp; Bina Format Baharu'; }
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i> Imbas &amp; Bina Format Baharu'; }
       }
     }
 
