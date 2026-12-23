@@ -1941,13 +1941,17 @@
   <script>
     const STORAGE_KEY = 'RPM_SKKR_2027_V60_STATE';
     const IS_GAS = (typeof google !== 'undefined' && google.script && google.script.run);
-    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyC02cLR-tTw7EGmdMdLuwP-ZBd4JfjwW9rA-DR3my_fa9RWVuC3REZuqY_EGJu6STj/exec';
+    const GAS_API_URL = 'https://script.google.com/a/macros/moe-dl.edu.my/s/AKfycbyLWdzpUkGeqnuAiDmy2FkCCotumfPID2d0ExXs-WbWHSzvygpak84akn400_hszxMc/exec';
     const HAS_CLOUD_SYNC = IS_GAS || Boolean(GAS_API_URL);
     const DEFAULT_MURID_HEADERS = ['ID Murid', 'Nama', 'No. Pengenalan', 'Tahun', 'Kelas', 'Status'];
+    let cloudSyncLoaded = false;
 
     async function gasApiGetInitialState() {
       const url = `${GAS_API_URL}?action=getInitialState&_t=${Date.now()}`;
-      const resp = await fetch(url, { method: 'GET', redirect: 'follow' });
+      const resp = await fetch(url, { method: 'GET', redirect: 'follow', cache: 'no-store' });
+      if (!resp.ok) {
+        throw new Error('Ralat HTTP ' + resp.status + ' semasa menarik data daripada Apps Script.');
+      }
       const text = await resp.text();
       let data;
       try {
@@ -1955,7 +1959,7 @@
       } catch (e) {
         throw new Error('Gagal membaca JSON daripada Apps Script. Pastikan deployment ditetapkan kepada "Anyone" dan versi baharu telah di-deploy.');
       }
-      if (data && data.ok === false && data.error) throw new Error(data.error);
+      if (data && data.ok === false) throw new Error(data.error || 'Ralat pelayan Apps Script.');
       return data;
     }
 
@@ -1966,6 +1970,9 @@
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action: 'saveAllState', state: stateObj })
       });
+      if (!resp.ok) {
+        throw new Error('Ralat HTTP ' + resp.status + ' semasa menyimpan ke Apps Script.');
+      }
       const text = await resp.text();
       let data;
       try {
@@ -1973,7 +1980,9 @@
       } catch (e) {
         throw new Error('Gagal menyimpan ke Apps Script. Pastikan deployment ditetapkan kepada "Anyone" dan versi baharu telah di-deploy.');
       }
-      if (data && data.ok === false && data.error) throw new Error(data.error);
+      if (!data || data.ok !== true) {
+        throw new Error((data && data.error) || 'Pelayan tidak mengesahkan simpanan ke Google Sheets.');
+      }
       return data;
     }
 
@@ -2751,20 +2760,41 @@
 
     function saveState(silent = true) {
       safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+      const handleFailure = err => {
+        const msg = (err && err.message) ? err.message : String(err || 'Ralat tidak diketahui');
+        console.error('Ralat segerak Sheets:', err);
+        if (!silent) showToast('Ralat segerak Sheets: ' + msg, 'error');
+      };
       const handleSuccess = res => {
-        if (res && Array.isArray(res.muridHeaders) && res.muridHeaders.length === 6) {
+        if (!res || res.ok === false) {
+          handleFailure(new Error((res && res.error) || 'Pelayan tidak mengesahkan simpanan ke Google Sheets.'));
+          return;
+        }
+        cloudSyncLoaded = true;
+        if (Array.isArray(res.muridHeaders) && res.muridHeaders.length === 6) {
           state.muridHeaders = res.muridHeaders;
         }
-        if (res && res.appTitle && !state.profile.tajuk) {
+        if (res.appTitle && !state.profile.tajuk) {
           state.profile.tajuk = res.appTitle;
         }
         safeStorageSet(STORAGE_KEY, JSON.stringify(state));
         applySheetTitlesAndHeaders();
         if (!silent) showToast('✔ Rekod disimpan ke Google Sheets!', 'success');
       };
-      const handleFailure = err => {
-        if (!silent) showToast('Ralat segerak Sheets: ' + (err.message || err), 'error');
-      };
+
+      if (HAS_CLOUD_SYNC && !cloudSyncLoaded) {
+        if (silent) {
+          console.warn('Segerak automatik ke Sheets ditangguhkan sehingga data awal Google Sheets berjaya ditarik.');
+          return;
+        }
+        const proceed = confirm(
+          'Data awal daripada Google Sheets belum berjaya ditarik. Jika anda meneruskan simpanan sekarang, data sedia ada di Google Sheets mungkin ditimpa oleh data semasa di pelayar. Teruskan simpan ke Sheets?'
+        );
+        if (!proceed) {
+          showToast('Simpanan ke Google Sheets dibatalkan untuk melindungi data asal.', 'info');
+          return;
+        }
+      }
 
       if (IS_GAS) {
         try {
@@ -2772,7 +2802,9 @@
             .withSuccessHandler(handleSuccess)
             .withFailureHandler(handleFailure)
             .saveAllState(state);
-        } catch (e) {}
+        } catch (e) {
+          handleFailure(e);
+        }
       } else if (GAS_API_URL) {
         gasApiSaveAllState(state).then(handleSuccess).catch(handleFailure);
       } else if (!silent) {
@@ -2789,15 +2821,21 @@
     function applyServerState(serverData, enforcePin = false) {
       if (!serverData || typeof serverData !== 'object') return false;
       const def = createInitialState();
-      state = Object.assign({}, def, serverData, {
-        profile: Object.assign({}, def.profile, serverData.profile || {}),
-        pin: Object.assign({}, def.pin, serverData.pin || {}),
-        lastSession: Object.assign({}, def.lastSession, serverData.lastSession || {}),
-        scheduleSettings: Object.assign({}, def.scheduleSettings, serverData.scheduleSettings || {}),
+      const arrayKeys = ['classes', 'subjects', 'students', 'topics', 'records', 'interventions', 'evidences', 'years', 'classNames', 'myClasses', 'schedules'];
+      const safeServer = Object.assign({}, serverData);
+      arrayKeys.forEach(k => {
+        if (!Array.isArray(safeServer[k])) delete safeServer[k];
+      });
+      state = Object.assign({}, def, safeServer, {
+        profile: Object.assign({}, def.profile, (serverData.profile && typeof serverData.profile === 'object') ? serverData.profile : {}),
+        pin: Object.assign({}, def.pin, (serverData.pin && typeof serverData.pin === 'object') ? serverData.pin : {}),
+        lastSession: Object.assign({}, def.lastSession, (serverData.lastSession && typeof serverData.lastSession === 'object') ? serverData.lastSession : {}),
+        scheduleSettings: Object.assign({}, def.scheduleSettings, (serverData.scheduleSettings && typeof serverData.scheduleSettings === 'object') ? serverData.scheduleSettings : {}),
         muridHeaders: (Array.isArray(serverData.muridHeaders) && serverData.muridHeaders.length === 6)
           ? serverData.muridHeaders
           : def.muridHeaders
       });
+      cloudSyncLoaded = true;
       safeStorageSet(STORAGE_KEY, JSON.stringify(state));
       document.documentElement.setAttribute('data-theme', state.theme || 'aurora');
       document.body.classList.toggle('mod-ringan', !!state.modRingan);
@@ -2818,6 +2856,7 @@
         if (tid === 'laporan') renderLaporan();
         if (tid === 'template') renderTemplateCenter();
         if (tid === 'murid') renderMuridModule();
+        if (tid === 'jadual') renderJadualGuru();
       }
       if (enforcePin && state.pin && state.pin.enabled && state.pin.code) {
         lockAppNow();
@@ -2834,7 +2873,16 @@
       }
       if (!silent) showToast('Memuat turun data terkini dari Google Sheets...', 'info');
 
+      const handleFailure = err => {
+        const msg = (err && err.message) ? err.message : String(err || 'Ralat tidak diketahui');
+        console.error('Ralat tarik data Sheets:', err);
+        if (!silent) showToast('Ralat tarik data Sheets: ' + msg, 'error');
+      };
       const handleSuccess = serverData => {
+        if (serverData && serverData.ok === false) {
+          handleFailure(new Error(serverData.error || 'Ralat pelayan Apps Script.'));
+          return;
+        }
         if (serverData && Array.isArray(serverData.students)) {
           applyServerState(serverData, false);
           if (!silent) {
@@ -2842,18 +2890,19 @@
             showToast('✔ Data terkini dari Google Sheets berjaya dimuatkan!', 'success');
           }
         } else if (!silent) {
-          showToast('Tiada rekod baharu ditemui dalam Google Sheets.', 'info');
+          showToast('Struktur data Sheets belum lengkap atau medan "students" tiada. Pastikan tab telah disediakan.', 'error');
         }
-      };
-      const handleFailure = err => {
-        if (!silent) showToast('Ralat tarik data Sheets: ' + (err.message || err), 'error');
       };
 
       if (IS_GAS) {
-        google.script.run
-          .withSuccessHandler(handleSuccess)
-          .withFailureHandler(handleFailure)
-          .getInitialState();
+        try {
+          google.script.run
+            .withSuccessHandler(handleSuccess)
+            .withFailureHandler(handleFailure)
+            .getInitialState();
+        } catch (e) {
+          handleFailure(e);
+        }
       } else {
         gasApiGetInitialState().then(handleSuccess).catch(handleFailure);
       }
@@ -6099,25 +6148,49 @@ Pastikan:
         initResizeHandler();
 
         if (IS_GAS) {
-          google.script.run
-            .withSuccessHandler(serverData => {
-              if (serverData && Array.isArray(serverData.students)) {
-                applyServerState(serverData, true);
-              }
-            })
-            .withFailureHandler(err => {
-              console.error('Ralat memuat data Sheets:', err);
-            })
-            .getInitialState();
+          try {
+            google.script.run
+              .withSuccessHandler(serverData => {
+                if (serverData && serverData.ok === false) {
+                  showToast('Gagal tarik data Sheets: ' + (serverData.error || 'Ralat pelayan.'), 'error');
+                  return;
+                }
+                if (serverData && Array.isArray(serverData.students)) {
+                  applyServerState(serverData, true);
+                } else {
+                  console.warn('getInitialState() memulangkan data kosong/tidak sah:', serverData);
+                  showToast('Struktur data Google Sheets belum lengkap atau medan "students" tiada.', 'error');
+                }
+              })
+              .withFailureHandler(err => {
+                const msg = (err && err.message) ? err.message : String(err || 'Ralat tidak diketahui');
+                console.error('Ralat memuat data Sheets:', err);
+                showToast('Gagal tarik dari Sheets: ' + msg, 'error');
+              })
+              .getInitialState();
+          } catch (err) {
+            const msg = (err && err.message) ? err.message : String(err || 'Ralat tidak diketahui');
+            console.error('Ralat memuat data Sheets:', err);
+            showToast('Gagal tarik dari Sheets: ' + msg, 'error');
+          }
         } else if (GAS_API_URL) {
           gasApiGetInitialState()
             .then(serverData => {
+              if (serverData && serverData.ok === false) {
+                showToast('Gagal tarik data Sheets: ' + (serverData.error || 'Ralat pelayan.'), 'error');
+                return;
+              }
               if (serverData && Array.isArray(serverData.students)) {
                 applyServerState(serverData, true);
+              } else {
+                console.warn('gasApiGetInitialState() memulangkan data kosong/tidak sah:', serverData);
+                showToast('Struktur data Google Sheets belum lengkap atau medan "students" tiada.', 'error');
               }
             })
             .catch(err => {
+              const msg = (err && err.message) ? err.message : String(err || 'Ralat tidak diketahui');
               console.error('Ralat memuat data Sheets (API):', err);
+              showToast('Gagal tarik dari Sheets: ' + msg, 'error');
             });
         }
       } catch (err) {
