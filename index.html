@@ -818,6 +818,41 @@
     </div>
   </div>
 
+  <!-- Modal Pengesahan Admin (Email & PIN) -->
+  <div id="admin-auth-modal" onclick="if(event.target===this) closeAdminAuthModal()" class="hidden fixed inset-0 z-[9992] bg-slate-950/85 flex items-center justify-center p-4 no-print">
+    <div class="app-card rounded-3xl w-full max-w-sm p-6 shadow-2xl border border-amber-500/30">
+      <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-500/20">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
+            <i class="fa-solid fa-user-shield"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-extrabold font-display">Pengesahan Admin</h3>
+            <p id="admin-auth-action-label" class="text-[11px] text-muted">Akses terhad kepada pentadbir</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAdminAuthModal()" class="w-8 h-8 rounded-xl app-card-2 flex items-center justify-center text-muted hover:text-rose-400">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold text-muted mb-1">Email Admin</label>
+          <input type="email" id="admin-auth-email" placeholder="admin@moe-dl.edu.my" class="app-input w-full rounded-xl px-3.5 py-2.5 text-xs font-semibold" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-muted mb-1">PIN Admin</label>
+          <input type="password" inputmode="numeric" maxlength="8" id="admin-auth-pin" placeholder="Masukkan PIN..." onkeydown="if(event.key==='Enter') submitAdminAuth()" class="app-input w-full rounded-xl px-3.5 py-2.5 text-xs font-bold tracking-widest" />
+        </div>
+        <div id="admin-auth-error" class="text-[11px] font-semibold text-rose-400 min-h-[16px]"></div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeAdminAuthModal()" class="flex-1 py-2.5 rounded-xl app-card-2 text-xs font-bold">Batal</button>
+          <button type="button" onclick="submitAdminAuth()" class="flex-1 py-2.5 rounded-xl btn-accent text-xs font-extrabold"><i class="fa-solid fa-unlock mr-1"></i> Sahkan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Mobile Sidebar Backdrop -->
   <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="hidden fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm lg:hidden no-print"></div>
 
@@ -888,6 +923,10 @@
           <i class="fa-solid fa-lock"></i>
         </button>
       </div>
+      <button type="button" id="sidebar-admin-btn" onclick="toggleAdminSessionBtn()" class="w-full px-2.5 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 hover:bg-amber-500/25 text-[11px] font-bold flex items-center justify-between gap-2 transition">
+        <span class="flex items-center gap-2 truncate"><i id="sidebar-admin-icon" class="fa-solid fa-shield-halved"></i> <span id="sidebar-admin-label">Mod Admin: Terkunci</span></span>
+        <span id="sidebar-admin-action" class="text-[10px] underline shrink-0">Log Masuk</span>
+      </button>
       <div class="px-2.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-[11px] font-semibold flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
         <span id="sidebar-sync-text" class="truncate">Sedia · Sesi <span id="sidebar-sesi">2027</span></span>
@@ -1472,7 +1511,7 @@
           <p class="text-xs sm:text-sm text-muted">Jana Borang Transit rasmi SK Kampung Raja untuk cetakan PDF atau muat turun Excel</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="window.print()" class="btn-accent px-4 py-2 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-print mr-1.5"></i> Cetak / PDF</button>
+          <button type="button" onclick="printLaporanTransit()" class="btn-accent px-4 py-2 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-print mr-1.5"></i> Cetak / PDF</button>
           <button type="button" onclick="exportTransitExcel()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold"><i class="fa-solid fa-file-excel mr-1.5"></i> Excel (.xlsx)</button>
         </div>
       </div>
@@ -1833,6 +1872,36 @@
             <span id="current-pattern-label" class="text-[11px] font-bold px-2.5 py-1 rounded-full app-card-2 text-sky-400">Ikon Buku</span>
           </div>
           <div id="banner-pattern-picker" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Akses Pentadbir (Email Admin & PIN) -->
+      <div class="app-card rounded-3xl p-5 sm:p-6 space-y-4 border border-amber-500/30">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold"><i class="fa-solid fa-user-shield text-amber-400 mr-1.5"></i> Akses Pentadbir (Email Admin &amp; PIN)</h3>
+            <p class="text-xs text-muted">Diperlukan untuk membuka Tetapan, semua suntingan, muat naik &amp; muat turun data</p>
+          </div>
+          <button type="button" onclick="logoutAdminSession()" class="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/30 text-[11px] font-bold hover:bg-rose-500/25 transition">
+            <i class="fa-solid fa-right-from-bracket mr-1"></i> Kunci Sesi Admin
+          </button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-muted mb-1">Email Admin</label>
+            <input type="email" id="set-admin-email" placeholder="admin@moe-dl.edu.my" class="app-input w-full rounded-xl px-3.5 py-2 text-xs font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-muted mb-1">PIN Admin Baharu (4–8 digit)</label>
+            <input type="password" inputmode="numeric" maxlength="8" id="set-admin-pin" placeholder="cth: 123456" class="app-input w-full rounded-xl px-3.5 py-2 text-xs font-bold tracking-widest" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-muted mb-1">Sahkan PIN Admin</label>
+            <input type="password" inputmode="numeric" maxlength="8" id="set-admin-pin-confirm" placeholder="Ulang PIN..." class="app-input w-full rounded-xl px-3.5 py-2 text-xs font-bold tracking-widest" />
+          </div>
+        </div>
+        <div class="flex justify-end">
+          <button type="button" onclick="saveAdminAuthSettings()" class="btn-accent px-4 py-2 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Akses Admin</button>
         </div>
       </div>
 
@@ -2720,6 +2789,7 @@
         soundEnabled: true,
         soundPack: 'kristal',
         pin: { enabled: false, code: '', hint: '', autoLockMinutes: 0 },
+        adminAuth: { email: 'admin@moe-dl.edu.my', pin: '123456' },
         lastSession: { className: '1 Siddiq', subject: 'Bahasa Melayu', mod: 'SP', topicId: 'T001' },
         years: [...YEAR_OPTIONS],
         classNames: [...STUDENT_CLASS_OPTIONS],
@@ -2764,6 +2834,7 @@
           return Object.assign({}, def, parsed, {
             profile: Object.assign({}, def.profile, parsed.profile || {}),
             pin: Object.assign({}, def.pin, parsed.pin || {}),
+            adminAuth: Object.assign({}, def.adminAuth, parsed.adminAuth || {}),
             lastSession: Object.assign({}, def.lastSession, parsed.lastSession || {}),
             scheduleSettings: Object.assign({}, def.scheduleSettings, parsed.scheduleSettings || {})
           });
@@ -2845,6 +2916,7 @@
       state = Object.assign({}, def, safeServer, {
         profile: Object.assign({}, def.profile, (serverData.profile && typeof serverData.profile === 'object') ? serverData.profile : {}),
         pin: Object.assign({}, def.pin, (serverData.pin && typeof serverData.pin === 'object') ? serverData.pin : {}),
+        adminAuth: Object.assign({}, def.adminAuth, (serverData.adminAuth && typeof serverData.adminAuth === 'object') ? serverData.adminAuth : {}),
         lastSession: Object.assign({}, def.lastSession, (serverData.lastSession && typeof serverData.lastSession === 'object') ? serverData.lastSession : {}),
         scheduleSettings: Object.assign({}, def.scheduleSettings, (serverData.scheduleSettings && typeof serverData.scheduleSettings === 'object') ? serverData.scheduleSettings : {}),
         muridHeaders: (Array.isArray(serverData.muridHeaders) && serverData.muridHeaders.length === 6)
@@ -5093,8 +5165,12 @@ function openAddSubjectModal() {
           : 'px-3 py-1 rounded-full text-[11px] font-bold bg-slate-500/20 text-muted';
       }
 
+      const elAdminEmail = document.getElementById('set-admin-email');
+      if (elAdminEmail) elAdminEmail.value = (state.adminAuth && state.adminAuth.email) || 'admin@moe-dl.edu.my';
+
       applyBranding();
       updatePinUI();
+      if (typeof updateAdminAuthUI === 'function') updateAdminAuthUI();
     }
 
     function toggleGeminiKeyVisibility() {
@@ -6251,8 +6327,270 @@ Pastikan:
       }
     }
 
-    window.addEventListener('DOMContentLoaded', bootApp);
-    window.addEventListener('load', bootApp);
+    // ---------------------------------------------------------
+    // 17. ENJIN AKSES ADMIN (EMAIL ADMIN & PIN)
+    // ---------------------------------------------------------
+    let adminSessionUnlocked = false;
+    let pendingAdminCallback = null;
+
+    function getAdminCredentials() {
+      const cfg = (state && state.adminAuth) ? state.adminAuth : {};
+      return {
+        email: String(cfg.email || 'admin@moe-dl.edu.my').trim().toLowerCase(),
+        pin: String(cfg.pin || '123456').trim()
+      };
+    }
+
+    function updateAdminAuthUI() {
+      const btn = document.getElementById('sidebar-admin-btn');
+      const icon = document.getElementById('sidebar-admin-icon');
+      const lbl = document.getElementById('sidebar-admin-label');
+      const act = document.getElementById('sidebar-admin-action');
+      if (!btn || !lbl || !act) return;
+      if (adminSessionUnlocked) {
+        btn.className = 'w-full px-2.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25 text-[11px] font-bold flex items-center justify-between gap-2 transition';
+        if (icon) icon.className = 'fa-solid fa-unlock-keyhole';
+        lbl.textContent = 'Mod Admin: Aktif';
+        act.textContent = 'Kunci';
+      } else {
+        btn.className = 'w-full px-2.5 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 hover:bg-amber-500/25 text-[11px] font-bold flex items-center justify-between gap-2 transition';
+        if (icon) icon.className = 'fa-solid fa-shield-halved';
+        lbl.textContent = 'Mod Admin: Terkunci';
+        act.textContent = 'Log Masuk';
+      }
+    }
+
+    function toggleAdminSessionBtn() {
+      if (adminSessionUnlocked) {
+        logoutAdminSession();
+      } else {
+        requireAdminAuth('Aktifkan Mod Admin', () => {
+          showToast('Mod Admin aktif. Anda kini boleh menyunting, memuat naik & memuat turun.', 'success');
+        });
+      }
+    }
+
+    function logoutAdminSession() {
+      adminSessionUnlocked = false;
+      updateAdminAuthUI();
+      const activeSec = document.querySelector('.tab-section.active');
+      if (activeSec && activeSec.id === 'tab-tetapan') {
+        switchTab('dashboard');
+      }
+      showToast('Sesi Admin telah dikunci semula.', 'info');
+    }
+
+    function openAdminAuthModal(actionLabel, onSuccess) {
+      pendingAdminCallback = onSuccess || null;
+      const modal = document.getElementById('admin-auth-modal');
+      const lbl = document.getElementById('admin-auth-action-label');
+      const inpEmail = document.getElementById('admin-auth-email');
+      const inpPin = document.getElementById('admin-auth-pin');
+      const errEl = document.getElementById('admin-auth-error');
+      if (lbl) lbl.textContent = actionLabel || 'Akses terhad kepada pentadbir';
+      if (inpEmail) inpEmail.value = '';
+      if (inpPin) inpPin.value = '';
+      if (errEl) errEl.textContent = '';
+      if (modal) modal.classList.remove('hidden');
+      SoundFX.playModalOpen();
+      if (inpEmail) setTimeout(() => inpEmail.focus(), 60);
+    }
+
+    function closeAdminAuthModal() {
+      pendingAdminCallback = null;
+      const modal = document.getElementById('admin-auth-modal');
+      if (modal && !modal.classList.contains('hidden')) {
+        modal.classList.add('hidden');
+        SoundFX.playModalClose();
+      }
+    }
+
+    function submitAdminAuth() {
+      const inpEmail = document.getElementById('admin-auth-email');
+      const inpPin = document.getElementById('admin-auth-pin');
+      const errEl = document.getElementById('admin-auth-error');
+      const enteredEmail = (inpEmail ? inpEmail.value : '').trim().toLowerCase();
+      const enteredPin = (inpPin ? inpPin.value : '').trim();
+      const creds = getAdminCredentials();
+
+      if (!enteredEmail || !enteredPin) {
+        if (errEl) errEl.textContent = 'Sila masukkan Email Admin dan PIN Admin.';
+        SoundFX.playError();
+        return;
+      }
+      if (enteredEmail !== creds.email || enteredPin !== creds.pin) {
+        if (errEl) errEl.textContent = 'Email Admin atau PIN tidak sah.';
+        SoundFX.playError();
+        return;
+      }
+
+      adminSessionUnlocked = true;
+      updateAdminAuthUI();
+      const cb = pendingAdminCallback;
+      pendingAdminCallback = null;
+      const modal = document.getElementById('admin-auth-modal');
+      if (modal) modal.classList.add('hidden');
+      SoundFX.playSuccess();
+      if (typeof cb === 'function') cb();
+    }
+
+    function requireAdminAuth(actionLabel, callback) {
+      if (adminSessionUnlocked) {
+        if (typeof callback === 'function') callback();
+        return;
+      }
+      openAdminAuthModal(actionLabel, callback);
+    }
+
+    function saveAdminAuthSettings() {
+      requireAdminAuth('Kemaskini Akses Admin', () => {
+        const email = (document.getElementById('set-admin-email')?.value || '').trim().toLowerCase();
+        const pin1 = (document.getElementById('set-admin-pin')?.value || '').trim();
+        const pin2 = (document.getElementById('set-admin-pin-confirm')?.value || '').trim();
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          showToast('Sila masukkan format Email Admin yang sah.', 'error');
+          SoundFX.playError();
+          return;
+        }
+        if (!state.adminAuth) state.adminAuth = { email: 'admin@moe-dl.edu.my', pin: '123456' };
+        state.adminAuth.email = email;
+        if (pin1 || pin2) {
+          if (!/^\d{4,8}$/.test(pin1)) {
+            showToast('PIN Admin mestilah 4 hingga 8 digit nombor.', 'error');
+            SoundFX.playError();
+            return;
+          }
+          if (pin1 !== pin2) {
+            showToast('Pengesahan PIN Admin tidak sepadan.', 'error');
+            SoundFX.playError();
+            return;
+          }
+          state.adminAuth.pin = pin1;
+        }
+        const p1El = document.getElementById('set-admin-pin');
+        const p2El = document.getElementById('set-admin-pin-confirm');
+        if (p1El) p1El.value = '';
+        if (p2El) p2El.value = '';
+        saveState(false);
+        SoundFX.playSuccess();
+        showToast('✔ Email Admin & PIN Admin berjaya dikemaskini!', 'success');
+      });
+    }
+
+    function printLaporanTransit() {
+      requireAdminAuth('Cetak / Muat Turun PDF Borang Transit', () => {
+        window.print();
+      });
+    }
+
+    function installAdminProtection() {
+      if (window.__adminProtectionInstalled) return;
+      window.__adminProtectionInstalled = true;
+
+      // 1. Kunci akses ke tab Tetapan
+      const origSwitchTab = window.switchTab;
+      if (typeof origSwitchTab === 'function') {
+        window.switchTab = function(tabId) {
+          if (tabId === 'tetapan') {
+            return requireAdminAuth('Buka Bahagian Tetapan', () => origSwitchTab.call(this, tabId));
+          }
+          return origSwitchTab.call(this, tabId);
+        };
+      }
+
+      // 2. Kunci semua fungsi Suntingan, Muat Naik & Muat Turun
+      const protectedMap = {
+        // Suntingan Rekod PBD & Intervensi
+        selectRekodTp: 'Sunting Tahap Penguasaan (TP)',
+        setRekodNote: 'Sunting Catatan Guru',
+        setAllPendingTp: 'Isi Pukal TP Murid',
+        saveRekodBatch: 'Simpan Rekod PBD',
+        openIntervensiModal: 'Sunting Tindakan Intervensi',
+        saveIntervensi: 'Simpan Intervensi',
+        // Suntingan Evidens
+        openAddEvidensModal: 'Tambah Evidens',
+        saveEvidens: 'Simpan Evidens',
+        deleteEvidens: 'Padam Evidens',
+        // Suntingan & Muat Naik / Turun Template SK & SP
+        downloadSkSpTemplateExcel: 'Muat Turun Template SK/SP',
+        openBulkTopicModal: 'Muat Naik / Tambah Pukal SK/SP',
+        importSkSpExcelFile: 'Muat Naik Fail Excel SK/SP',
+        runBulkTopicPaste: 'Import Pukal SK/SP',
+        openAddSubjectModal: 'Tambah Mata Pelajaran',
+        saveNewSubject: 'Simpan Mata Pelajaran',
+        openRenameSubjectModal: 'Ubah Nama Mata Pelajaran',
+        renameSubject: 'Simpan Nama Mata Pelajaran',
+        deleteSubject: 'Padam Mata Pelajaran',
+        openAddTopicModal: 'Tambah SK & SP',
+        saveNewTopic: 'Simpan SK & SP',
+        openEditTopicModal: 'Sunting SK & SP',
+        saveEditTopic: 'Kemaskini SK & SP',
+        openCopyTopicModal: 'Salin SK & SP',
+        confirmCopyTopic: 'Salin SK & SP',
+        deleteTopic: 'Padam SK & SP',
+        loadStarterDskpForYear: 'Muat Contoh DSKP',
+        // Suntingan & Muat Naik Kelas & Murid
+        openAddYearModal: 'Tambah Tahun',
+        saveNewYear: 'Simpan Tahun',
+        openAddClassModal: 'Tambah Kelas',
+        saveNewClass: 'Simpan Kelas',
+        openStudentModal: 'Tambah / Sunting Murid',
+        saveStudent: 'Simpan Data Murid',
+        deleteStudent: 'Padam Murid',
+        openBulkImportModal: 'Muat Naik / Import Pukal Murid',
+        runBulkImport: 'Import Pukal Murid',
+        sortStudentsLikeSheet: 'Susun Senarai Murid',
+        openMyClassesModal: 'Tetapkan Kelas Diajar',
+        saveMyClassesSelection: 'Simpan Kelas Diajar',
+        // Suntingan & Muat Naik Jadual Guru
+        openAddScheduleModal: 'Tambah Jadual Guru',
+        saveNewSchedule: 'Simpan Jadual Guru',
+        deleteActiveSchedule: 'Padam Jadual Guru',
+        handleScheduleImageUpload: 'Muat Naik Gambar Jadual',
+        scanScheduleWithGeminiAI: 'Imbas Gambar Jadual AI',
+        addManualScheduleRow: 'Tambah Baris Masa Jadual',
+        saveManualScheduleRow: 'Simpan Baris Masa Jadual',
+        deleteScheduleRow: 'Padam Baris Masa Jadual',
+        openEditScheduleSlotModal: 'Sunting Slot Jadual',
+        saveScheduleSlotEdit: 'Simpan Slot Jadual',
+        toggleModCuti: 'Tukar Mod Cuti Jadual',
+        openScheduleNotifModal: 'Tetapan Masa Peringatan',
+        saveScheduleNotifSettings: 'Simpan Tetapan Peringatan',
+        // Muat Turun Laporan & Analisis
+        exportAnalisisExcel: 'Muat Turun Excel Analisis PBD',
+        exportTransitExcel: 'Muat Turun Excel Borang Transit',
+        // Tetapan, Muat Naik & Muat Turun Sandaran
+        saveProfile: 'Simpan Profil Sekolah',
+        handleLogoUpload: 'Muat Naik Logo Sekolah',
+        applyLogoUrl: 'Guna URL Logo Sekolah',
+        clearLogo: 'Buang Logo Sekolah',
+        handleBannerUpload: 'Muat Naik Gambar Banner',
+        applyBannerUrl: 'Guna URL Banner',
+        clearBanner: 'Buang Gambar Banner',
+        setBannerPattern: 'Tukar Corak Banner',
+        setTheme: 'Tukar Tema Aplikasi',
+        downloadBackupJson: 'Muat Turun Sandaran JSON',
+        restoreBackupJson: 'Muat Naik / Pulih Sandaran JSON',
+        requestResetData: 'Reset Data Aplikasi',
+        savePinSettings: 'Tetapan Kunci PIN',
+        openDisablePinModal: 'Nyahaktifkan Kunci PIN',
+        saveGeminiApiKey: 'Simpan Gemini API Key',
+        manualSyncSheets: 'Simpan ke Google Sheets'
+      };
+
+      Object.keys(protectedMap).forEach(fnName => {
+        const orig = window[fnName];
+        if (typeof orig !== 'function') return;
+        const label = protectedMap[fnName];
+        window[fnName] = function(...args) {
+          return requireAdminAuth(label, () => orig.apply(this, args));
+        };
+      });
+    }
+
+    installAdminProtection();
+    window.addEventListener('DOMContentLoaded', () => { bootApp(); updateAdminAuthUI(); });
+    window.addEventListener('load', () => { bootApp(); updateAdminAuthUI(); });
   </script>
 </body>
 </html>
