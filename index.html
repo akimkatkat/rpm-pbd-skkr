@@ -3165,7 +3165,6 @@
       document.getElementById('dash-greet').textContent = 'Selamat Datang';
       const heroGuru = document.getElementById('dash-hero-guru');
       if (heroGuru) heroGuru.innerHTML = `<i class="fa-solid fa-chalkboard-user text-amber-300"></i><span>${escapeHtml((p.guru || '').toUpperCase())}</span>`;
-```[cite: 1]
       document.getElementById('dash-school').innerHTML = `<i class="fa-solid fa-school text-[11px] opacity-70"></i> ${escapeHtml(p.sekolah)}`;
       document.getElementById('sidebar-school-sub').textContent = p.sekolah;
       document.getElementById('mobile-school-name').textContent = p.sekolah;
@@ -5394,7 +5393,7 @@ Pastikan:
 2. Panjang tatasusunan "cells" setiap baris MESTI sama dengan panjang "days".
 3. Untuk waktu rehat / perhimpunan / kosong, tetapkan "isTeaching": false. Untuk waktu mengajar guru, tetapkan "isTeaching": true.`;
 
-        const resp = await fetch(`[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
