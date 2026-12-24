@@ -970,8 +970,8 @@
                 <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i> PENTAKSIRAN BILIK DARJAH · SK &amp; SP
               </span>
             </div>
-            <h3 id="dash-hero-title" class="text-2xl sm:text-3xl lg:text-[34px] font-extrabold tracking-tight leading-tight max-w-2xl">Rekod Perkembangan Murid dan Pentaksiran Bilik Darjah</h3>
-            <p id="dash-hero-guru" class="text-sm sm:text-base font-bold text-white/95 mt-2 max-w-xl flex items-center gap-2"><i class="fa-solid fa-chalkboard-user text-amber-300"></i><span>Mohd Hakimmullah bin Abdul Kadir</span></p>
+            <h3 id="dash-hero-title" class="text-2xl sm:text-3xl lg:text-[34px] font-extrabold tracking-tight leading-tight max-w-2xl uppercase">REKOD PERKEMBANGAN MURID &amp;<br />PENTAKSIRAN BILIK DARJAH</h3>
+            <p id="dash-hero-guru" class="text-sm sm:text-base font-bold text-white/95 mt-2 max-w-xl flex items-center gap-2 uppercase"><i class="fa-solid fa-chalkboard-user text-amber-300"></i><span>MOHD HAKIMMULLAH BIN ABDUL KADIR</span></p>
 
             <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:gap-2.5 mt-4 max-w-xl">
               <div class="lux-stat-pill rounded-2xl px-3 py-2">
@@ -2271,8 +2271,8 @@
       const heroGuru = document.getElementById('dash-hero-guru');
       if (sbTitle) sbTitle.textContent = 'RPM & PBD';
       if (mobTitle) mobTitle.textContent = 'RPM & PBD';
-      if (heroTitle) heroTitle.textContent = appTitle;
-      if (heroGuru) heroGuru.innerHTML = `<i class="fa-solid fa-chalkboard-user text-amber-300"></i><span>${escapeHtml(p.guru || '')}</span>`;
+      if (heroTitle) heroTitle.innerHTML = 'REKOD PERKEMBANGAN MURID &amp;<br />PENTAKSIRAN BILIK DARJAH';
+      if (heroGuru) heroGuru.innerHTML = `<i class="fa-solid fa-chalkboard-user text-amber-300"></i><span>${escapeHtml((p.guru || '').toUpperCase())}</span>`;
     }
 
     function showToast(msg, type = 'info') {
@@ -3164,7 +3164,8 @@
       const p = state.profile;
       document.getElementById('dash-greet').textContent = 'Selamat Datang';
       const heroGuru = document.getElementById('dash-hero-guru');
-      if (heroGuru) heroGuru.innerHTML = `<i class="fa-solid fa-chalkboard-user text-amber-300"></i><span>${escapeHtml(p.guru)}</span>`;
+      if (heroGuru) heroGuru.innerHTML = `<i class="fa-solid fa-chalkboard-user text-amber-300"></i><span>${escapeHtml((p.guru || '').toUpperCase())}</span>`;
+```[cite: 1]
       document.getElementById('dash-school').innerHTML = `<i class="fa-solid fa-school text-[11px] opacity-70"></i> ${escapeHtml(p.sekolah)}`;
       document.getElementById('sidebar-school-sub').textContent = p.sekolah;
       document.getElementById('mobile-school-name').textContent = p.sekolah;
